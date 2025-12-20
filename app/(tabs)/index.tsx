@@ -18,15 +18,13 @@ import { Platform ,
   TextInput,
   TouchableOpacity,
   View,
+  ActivityIndicator,
 } from "react-native";
 
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import React, { useEffect, useState } from "react";
 import Purchases from "react-native-purchases";
-
-
-
 
 import ConfettiCannon from "react-native-confetti-cannon";
 
@@ -40,23 +38,17 @@ Notifications.setNotificationHandler({
   }),
 });
 
-
-
-
 const { width } = Dimensions.get("window");
 const HORIZONTAL_PADDING = 16;
 const CARD_GAP = 14;
 
-// largeur d’une case jour (2 colonnes)
+// largeur d'une case jour (2 colonnes)
 const DAY_CARD_WIDTH =
   (width - HORIZONTAL_PADDING * 2 - CARD_GAP) / 2;
 // hauteur proche de la maquette
 const DAY_CARD_HEIGHT = DAY_CARD_WIDTH * 1.45;
 
-
 // --- Images locales pour les jours sobres (img1.jpg -> img31.jpg) ---
-// --- Images locales pour les jours sobres (dossier assets/images/img) ---
-// Images SOBER stockées dans assets/images/img/
 const DAY_IMAGES = [
   require("../../assets/images/img/img1.jpg"),
   require("../../assets/images/img/img2.jpg"),
@@ -91,42 +83,39 @@ const DAY_IMAGES = [
   require("../../assets/images/img/img31.jpg"),
 ];
 
-
-
 // --- Citations possibles ---
 const QUOTES = [
   "Tu peux toujours recommencer.",
   "Un pas de côté ne change pas ta direction.",
-  "L’important, c’est de te relever.",
-  "Une chute ne t’enlève pas ta force.",
-  "Le courage, c’est d’essayer encore.",
+  "L'important, c'est de te relever.",
+  "Une chute ne t'enlève pas ta force.",
+  "Le courage, c'est d'essayer encore.",
   "Ton futur ne dépend pas de cette soirée.",
-  "Tu n’as rien perdu, tu apprends.",
-  "Ce n’est qu’une pause, pas la fin.",
+  "Tu n'as rien perdu, tu apprends.",
+  "Ce n'est qu'une pause, pas la fin.",
   "La victoire se construit avec les reprises.",
-  "Le boss de ta vie, c’est encore toi.",
+  "Le boss de ta vie, c'est encore toi.",
   "Pardonne-toi, avance.",
   "Défaite temporaire, pour un bonheur durable.",
   "Juste un faux pas sur le chemin de ta victoire.",
   "Le printemps revient toujours.",
   "Rien de brisé. Tout à bâtir.",
-  "Grandir n’est jamais une ligne droite.",
-  "Ce soir n’efface pas tes objectifs.",
-  "Regarde devant, c’est là que ça se passe.",
-  "Continue, c’est déjà une victoire.",
-  "N’oublie pas d’être ton allié.",
+  "Grandir n'est jamais une ligne droite.",
+  "Ce soir n'efface pas tes objectifs.",
+  "Regarde devant, c'est là que ça se passe.",
+  "Continue, c'est déjà une victoire.",
+  "N'oublie pas d'être ton allié.",
   "Le chemin appartient à ceux qui restent.",
   "Ce moment ne dit rien de ta destination.",
   "Une ombre passe, ta lumière reste.",
-  "Sois fier de l’effort, pas triste de l’écart.",
+  "Sois fier de l'effort, pas triste de l'écart.",
   "Tu gagnes déjà en persévérant.",
   "On repart.",
-  "Rien n’est fini.",
+  "Rien n'est fini.",
   "Une erreur ne définit pas ton histoire.",
 ];
 
 const DEFAULT_QUOTE = "Une erreur ne définit pas ton histoire.";
-
 
 // >>>>>>>>> ICÔNES PNG DES CARTES <<<<<<<<<
 const haloIcon = require("../../assets/images/halo.png");
@@ -144,7 +133,6 @@ const bellIcon = require("../../assets/images/icons/bell.png");
 const docIcon = require("../../assets/images/icons/doc.png");
 const lockIcon = require("../../assets/images/icons/lock.png");
 const binIcon = require("../../assets/images/icons/bin.png");
-
 
 // --- Mois / Années ---
 const MONTH_NAMES_FR = [
@@ -215,15 +203,10 @@ const JANVIER_SOBRE_2026 = {
   year: 2026,
 };
 
-const STORAGE_KEY_DAY_STATE = "dayStateByMonth_v1"; // <== AJOUT ICI
+const STORAGE_KEY_DAY_STATE = "dayStateByMonth_v1";
 const STORAGE_KEY_NOTIFICATIONS = "notificationsEnabled_v1";
 const STORAGE_KEY_ONBOARDING = "onboardingCompleted_v1";
 const STORAGE_KEY_FIRST_LAUNCH = "firstLaunchCompleted_v1";
-
-
-
-
-
 
 type GroupChoice = "2025" | "JAN2026";
 
@@ -235,17 +218,12 @@ type DayState = {
   quoteIndex?: number;  // index dans QUOTES pour les citations
 };
 
-
 type DayStateByMonth = Record<string, Record<number, DayState>>;
 type DrinkFrequency = "daily" | "several" | "weekly_or_occasionally" | null;
-
-
 
 // clé unique "année-mois"
 const getMonthKey = (year: number, monthIndex: number) =>
   `${year}-${monthIndex}`;
-
-
 
 const Index: React.FC = () => {
   const now = new Date();
@@ -291,6 +269,7 @@ const Index: React.FC = () => {
   const [isSettingsVisible, setSettingsVisible] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [hasLoadedSettings, setHasLoadedSettings] = useState(false);
+  
   // First launch + paywall
   const [isFirstLaunch, setIsFirstLaunch] = useState<boolean | null>(null);
   const [isPremium, setIsPremium] = useState<boolean | null>(null);
@@ -298,18 +277,10 @@ const Index: React.FC = () => {
   const [isPurchasing, setIsPurchasing] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<"monthly" | "annual">("monthly");
 
-  
-
-
-
   // Flow "Envie de boire ?"
   const [isCravingVisible, setCravingVisible] = useState(false);
   const [cravingStep, setCravingStep] = useState<1 | 2 | 3>(1);
   const [cravingTimer, setCravingTimer] = useState(60);
-
-
-
-
 
   // ========== useEffect ==========
 
@@ -343,13 +314,6 @@ const Index: React.FC = () => {
       Purchases.removeCustomerInfoUpdateListener(onCustomerInfoUpdate);
     };
   }, []);
-  
-  
-  
-  
-
-
-
 
   // Charger les données sauvegardées au lancement
   useEffect(() => {
@@ -370,17 +334,11 @@ const Index: React.FC = () => {
 
         const storedFirstLaunch = await AsyncStorage.getItem(STORAGE_KEY_FIRST_LAUNCH);
 
-if (storedFirstLaunch === null) {
-  setIsFirstLaunch(true);     // jamais lancé → onboarding
-} else {
-  setIsFirstLaunch(false);    // déjà lancé → pas d’onboarding
-}
-
-
-
-
-
-        // pas de lecture d'onboarding ici : on veut l'afficher à chaque démarrage
+        if (storedFirstLaunch === null) {
+          setIsFirstLaunch(true);     // jamais lancé → onboarding
+        } else {
+          setIsFirstLaunch(false);    // déjà lancé → pas d'onboarding
+        }
       } catch (err) {
         console.log(
           "Erreur lors du chargement du state depuis AsyncStorage",
@@ -389,17 +347,15 @@ if (storedFirstLaunch === null) {
       } finally {
         setHasLoadedSettings(true);
       }
-      
     };
 
     loadStoredState();
   }, []);
 
-  // Timer de 30 secondes pour l'écran 1 "Respire avant de décider"
+  // Timer de 60 secondes pour l'écran 1 "Respire avant de décider"
   useEffect(() => {
     if (!isCravingVisible || cravingStep !== 1) return;
 
-    // reset timer à chaque ouverture / retour sur l'écran 1
     setCravingTimer(60);
 
     const interval = setInterval(() => {
@@ -438,13 +394,12 @@ if (storedFirstLaunch === null) {
         }
   
         if (finalStatus !== "granted") {
-          // cohérence UI
           setNotificationsEnabled(false);
           await AsyncStorage.setItem(STORAGE_KEY_NOTIFICATIONS, "false");
           return;
         }
   
-        // Android channel (obligatoire si tu veux le son/importance sur Android)
+        // Android channel
         if (Platform.OS === "android") {
           await Notifications.setNotificationChannelAsync("daily-reminder", {
             name: "Rappel quotidien",
@@ -453,18 +408,15 @@ if (storedFirstLaunch === null) {
           });
         }
   
-        // évite doublons
         await Notifications.cancelAllScheduledNotificationsAsync();
   
         await Notifications.scheduleNotificationAsync({
           content: {
             title: "Sober Month",
-            body: "Avez-vous bu aujourd’hui ?",
+            body: "Avez-vous bu aujourd'hui ?",
             data: { type: "OPEN_TODAY" },
-            // (optionnel) sur Android tu peux aussi forcer ici :
             ...(Platform.OS === "android" ? { channelId: "daily-reminder" } : {}),
           },
-          // ✅ FIX IMPORTANT : trigger DOIT contenir type, et sur Android channelId
           trigger:
             Platform.OS === "android"
               ? ({
@@ -486,9 +438,6 @@ if (storedFirstLaunch === null) {
   
     syncNotifications();
   }, [notificationsEnabled, hasLoadedSettings]);
-  
-  
-  
 
   useEffect(() => {
     const subscription =
@@ -511,26 +460,19 @@ if (storedFirstLaunch === null) {
     return () => subscription.remove();
   }, []);
   
-  // useEffect(() => {
-  //   Purchases.setLogLevel(Purchases.LOG_LEVEL.VERBOSE);
+  useEffect(() => {
+    Purchases.setLogLevel(Purchases.LOG_LEVEL.VERBOSE);
   
-  //   Purchases.configure({
-  //     apiKey: "key",
-  //   });
-  // }, []);
-  
-  
-  // useEffect(() => {
-  //   Purchases.setLogLevel(Purchases.LOG_LEVEL.VERBOSE);
-  
-  //   Purchases.configure({
-  //     apiKey: "your_actual_api_key_here",
-  //     customLogHandler: (logLevel, message) => {
-  //       console.log(`[RevenueCat ${logLevel}]: ${message}`);
-  //     }
-  //   });
-  // }, []);
+    Purchases.configure({
+      apiKey: "appl_JBKNkEnYufLLUdzDVhJCuMfZEwO",
+    });
+  }, []);
 
+  useEffect(() => {
+    if (isFirstLaunch === false && isPremium === false && onboardingStep !== 4) {
+      setOnboardingStep(4);
+    }
+  }, [isFirstLaunch, isPremium, onboardingStep]);
 
   // ========== DÉRIVÉS CALENDRIER / STATS DE BASE ==========
 
@@ -553,16 +495,10 @@ if (storedFirstLaunch === null) {
   // état du mois courant
   const monthState = dayStateByMonth[currentMonthKey] ?? {};
 
-  // borne max pour le calcul du streak :
-  // - mois courant : jusqu'à aujourd'hui
-  // - autres mois : jusqu'à la fin du mois
+  // borne max pour le calcul du streak
   const limitDayForStreak = isCurrentSelectedMonth
     ? Math.min(today.getDate() - 1, daysInMonth)
     : daysInMonth;
-
-  // --- calcul stats du mois sélectionné ---
-
-
 
   // --- calcul stats du mois sélectionné ---
   let totalSober = 0;
@@ -597,13 +533,11 @@ if (storedFirstLaunch === null) {
     }
   }
 
-  // série ACTUELLE de jours sobres consécutifs :
-  // on part du dernier jour RENSEIGNÉ (avant aujourd'hui) et on remonte
+  // série ACTUELLE de jours sobres consécutifs
   let currentSoberStreak = 0;
   if (isCurrentSelectedMonth) {
     const endDay = Math.min(today.getDate() - 1, daysInMonth);
 
-    // 1) on cherche le dernier jour renseigné (sobre, bu ou passer)
     let lastFilledDay = 0;
     for (let d = endDay; d >= 1; d--) {
       const state = monthState[d];
@@ -613,7 +547,6 @@ if (storedFirstLaunch === null) {
       }
     }
 
-    // 2) on remonte depuis ce jour pour compter les jours sobres consécutifs
     if (lastFilledDay > 0) {
       let streak = 0;
       for (let d = lastFilledDay; d >= 1; d--) {
@@ -621,7 +554,7 @@ if (storedFirstLaunch === null) {
         if (state?.status === "sober") {
           streak++;
         } else {
-          break; // dès qu'on tombe sur un jour NON sobre ou vide, on arrête
+          break;
         }
       }
       currentSoberStreak = streak;
@@ -629,7 +562,6 @@ if (storedFirstLaunch === null) {
   } else {
     currentSoberStreak = 0;
   }
-
 
   // jours restants basés sur le calendrier
   const isPastMonth =
@@ -686,7 +618,6 @@ if (storedFirstLaunch === null) {
         const stateForMonth = prev[currentMonthKey] ?? {};
         const existing = stateForMonth[selectedDay];
   
-        // Images déjà utilisées pour d'autres jours sobres du même mois
         const usedImages = new Set<number>();
         Object.entries(stateForMonth).forEach(([dayStr, s]) => {
           const d = Number(dayStr);
@@ -736,9 +667,6 @@ if (storedFirstLaunch === null) {
     closeDayModal();
     setShowCongrats(true);
   };
-  
-  
-
 
   // MOINS / COMME / PLUS
   const handleDrinkLevel = (level: 1 | 2 | 3) => {
@@ -776,9 +704,6 @@ if (storedFirstLaunch === null) {
     }
     closeDayModal();
   };
-  
-  
-
 
   // PASSER
   const handleSkipDay = () => {
@@ -817,7 +742,6 @@ if (storedFirstLaunch === null) {
     closeDayModal();
   };
   
-  
   const toggleNotifications = (value: boolean) => {
     setNotificationsEnabled(value);
     AsyncStorage.setItem(
@@ -835,19 +759,17 @@ if (storedFirstLaunch === null) {
   };
   
   const handleOpenTerms = () => {
-    // TODO: remplace par l’URL de tes CGU
     Linking.openURL("https://sobermonth.app/utilisation/").catch(() => {});
   };
   
   const handleOpenPrivacy = () => {
-    // TODO: remplace par l’URL de ta politique de confidentialité
     Linking.openURL("https://sobermonth.app/confidentialite/").catch(() => {});
   };
   
   const handleResetData = () => {
     Alert.alert(
       "Réinitialiser les données",
-      "Tu es sûr de vouloir effacer tout l’historique ?",
+      "Tu es sûr de vouloir effacer tout l'historique ?",
       [
         { text: "Annuler", style: "cancel" },
         {
@@ -871,562 +793,479 @@ if (storedFirstLaunch === null) {
     setIsFirstLaunch(false);
     setShowOnboarding(false);
   };
-  
 
-// bascule la sélection d'une raison (optionnel mais sympa)
-const toggleReason = (reason: string) => {
-  setSelectedReasons((prev) => {
-    if (prev.includes(reason)) {
-      return prev.filter((r) => r !== reason);
-    }
-    return [...prev, reason];
-  });
-};
+  const toggleReason = (reason: string) => {
+    setSelectedReasons((prev) => {
+      if (prev.includes(reason)) {
+        return prev.filter((r) => r !== reason);
+      }
+      return [...prev, reason];
+    });
+  };
 
-useEffect(() => {
-  if (isFirstLaunch === false && isPremium === false && onboardingStep !== 4) {
-    setOnboardingStep(4);
+  // ================== ONBOARDING + PAYWALL ==================
+
+  // On attend d'avoir chargé AsyncStorage
+  if (isFirstLaunch === null || !rcReady) {
+    return null;
   }
-}, [isFirstLaunch, isPremium, onboardingStep]);
 
-
-
-
-
-// ================== ONBOARDING + PAYWALL ==================
-
-// On attend d'avoir chargé AsyncStorage
-if (isFirstLaunch === null || !rcReady) {
-  return null;
-}
-
-
-const startTrial = async () => {
-  try {
-    setIsPurchasing(true);
-
-    const offerings = await Purchases.getOfferings();
-    const current = offerings.current;
-
-    if (!current) {
-      Alert.alert("Erreur", "Aucune offering RevenueCat trouvée (offerings.current est null).");
-      return;
-    }
-
-    const pkg = selectedPlan === "annual" ? current.annual : current.monthly;
-
-    if (!pkg) {
-      Alert.alert("Erreur", `Package ${selectedPlan} introuvable dans l'offering RevenueCat.`);
-      return;
-    }
-
-    const { customerInfo } = await Purchases.purchasePackage(pkg);
-
-    const active = !!customerInfo.entitlements.active["premium"];
-    setIsPremium(active);
-
-    if (active) {
-      await AsyncStorage.setItem(STORAGE_KEY_FIRST_LAUNCH, "true");
-      setIsFirstLaunch(false);
-      setShowOnboarding(false);
-    } else {
-      Alert.alert("Info", "Achat fait mais entitlement premium inactive.");
-    }
-  } catch (e: any) {
-    if (e?.userCancelled) return;
-    console.log("Purchase error:", e);
-    Alert.alert("Erreur", "Impossible de démarrer l’essai. Réessaie.");
-  } finally {
-    setIsPurchasing(false);
-  }
-};
-
-const restorePurchases = async () => {
-  try {
-    setIsPurchasing(true);
-    const info = await Purchases.restorePurchases();
-    const active = !!info.entitlements.active["premium"];
-    setIsPremium(active);
-
-    if (active) {
-      await AsyncStorage.setItem(STORAGE_KEY_FIRST_LAUNCH, "true");
-      setIsFirstLaunch(false);
-      setShowOnboarding(false);
-    } else {
-      Alert.alert("Info", "Aucun abonnement actif à restaurer.");
-    }
-  } catch (e) {
-    console.log("Restore error:", e);
-    Alert.alert("Erreur", "Restauration impossible.");
-  } finally {
-    setIsPurchasing(false);
-  }
-};
-
-const purchase = async (plan: "monthly" | "annual") => {
-  try {
-    const offerings = await Purchases.getOfferings();
-    const offering = offerings.current;
-
-    if (!offering) {
-      Alert.alert("Erreur", "Aucune offre disponible");
-      return;
-    }
-
-    const targetProductId =
-      plan === "monthly"
-        ? "sobermonth_monthly"
-        : "sobermonth_yearly";
-
-    const pkg = offering.availablePackages.find(
-      (p) => p.product.identifier === targetProductId
-    );
-
-    if (!pkg) {
-      Alert.alert(
-        "Erreur",
-        `Produit introuvable : ${targetProductId}`
+  // ✅ FIXED startTrial function
+  const startTrial = async () => {
+    try {
+      setIsPurchasing(true);
+      const offerings = await Purchases.getOfferings();
+      const current = offerings.current;
+      
+      if (!current) {
+        Alert.alert("Erreur", "Aucune offering RevenueCat trouvée.");
+        return;
+      }
+      
+      const targetProductId = 
+        selectedPlan === "annual" ? "sobermonth_yearly" : "sobermonth_monthly";
+      
+      const pkg = current.availablePackages.find(
+        (p) => p.product.identifier === targetProductId
       );
-      return;
+      
+      if (!pkg) {
+        Alert.alert("Erreur", `Package ${targetProductId} introuvable.`);
+        console.log("Available packages:", current.availablePackages.map(p => p.product.identifier));
+        return;
+      }
+      
+      const { customerInfo } = await Purchases.purchasePackage(pkg);
+      const active = !!customerInfo.entitlements.active["premium"];
+      setIsPremium(active);
+      
+      if (active) {
+        await AsyncStorage.setItem(STORAGE_KEY_FIRST_LAUNCH, "true");
+        setIsFirstLaunch(false);
+        setShowOnboarding(false);
+      } else {
+        Alert.alert("Info", "Achat fait mais entitlement premium inactive.");
+      }
+    } catch (e: any) {
+      if (e?.userCancelled) return;
+      console.log("Purchase error:", e);
+      Alert.alert("Erreur", "Impossible de démarrer l'essai. Réessaie.");
+    } finally {
+      setIsPurchasing(false);
     }
+  };
 
-    const { customerInfo } = await Purchases.purchasePackage(pkg);
+  const restorePurchases = async () => {
+    try {
+      setIsPurchasing(true);
+      const info = await Purchases.restorePurchases();
+      const active = !!info.entitlements.active["premium"];
+      setIsPremium(active);
 
-    const active = !!customerInfo.entitlements.active["premium"];
-    if (active) {
-      setIsPremium(true);
-      await AsyncStorage.setItem(STORAGE_KEY_FIRST_LAUNCH, "true");
-      setIsFirstLaunch(false);
-      setShowOnboarding(false);
+      if (active) {
+        await AsyncStorage.setItem(STORAGE_KEY_FIRST_LAUNCH, "true");
+        setIsFirstLaunch(false);
+        setShowOnboarding(false);
+      } else {
+        Alert.alert("Info", "Aucun abonnement actif à restaurer.");
+      }
+    } catch (e) {
+      console.log("Restore error:", e);
+      Alert.alert("Erreur", "Restauration impossible.");
+    } finally {
+      setIsPurchasing(false);
     }
-  } catch (e: any) {
-    if (!e.userCancelled) {
-      Alert.alert(
-        "Erreur de paiement",
-        e?.message ?? "Une erreur est survenue"
-      );
-    }
-  }
-};
+  };
 
-
-
-// --- JSX PAYWALL (réutilisable: onboarding step 4 + hard paywall) ---
-const Paywall = () => (
-  <View
-    style={{
-      flex: 1,
-      justifyContent: "center",
-      alignItems: "center",
-      width: "100%",
-      paddingHorizontal: 24,
-    }}
-  >
-    {/* TITRE */}
-    <Text style={[styles.onboardTitle, { textAlign: "center" }]}>
-      🏆 Félicitations !
-    </Text>
-
-    <Text
+  // ✅ FIXED Paywall Component
+  const Paywall = () => (
+    <View
       style={{
-        fontSize: 18,
-        fontWeight: "700",
-        textAlign: "center",
-        marginBottom: 22,
+        flex: 1,
+        justifyContent: "center",
+        alignItems: "center",
+        width: "100%",
+        paddingHorizontal: 24,
       }}
     >
-      Vous avez décidé de vous dépasser 🎯
-    </Text>
+      {/* Loading Overlay */}
+      {isPurchasing && (
+        <View style={{
+          position: 'absolute',
+          top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(255,255,255,0.9)',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 999,
+        }}>
+          <ActivityIndicator size="large" color="#266DFF" />
+          <Text style={{ marginTop: 12, fontSize: 16, fontWeight: '600' }}>
+            Chargement...
+          </Text>
+        </View>
+      )}
 
-    {/* BÉNÉFICES */}
-    <View style={{ width: "100%", marginBottom: 26 }}>
-      <Text style={{ fontSize: 15, lineHeight: 22 }}>
-        • <Text style={{ fontWeight: "700" }}>+25% d’énergie</Text> dès la première semaine{"\n"}
-        • <Text style={{ fontWeight: "700" }}>+30% de qualité du sommeil</Text>{"\n"}
-        • <Text style={{ fontWeight: "700" }}>–2 kg en moyenne</Text> au bout d’un mois{"\n"}
-        • <Text style={{ fontWeight: "700" }}>+40% de motivation</Text> et de bonne humeur{"\n"}
-        • <Text style={{ fontWeight: "700" }}>Peau plus nette</Text> et teint plus éclatant{"\n"}
-        • <Text style={{ fontWeight: "700" }}>Économies importantes</Text>{"\n"}
-        • Santé renforcée : risques de maladies{" "}
-        <Text style={{ fontWeight: "700" }}>nettement réduits</Text>
+      {/* TITRE */}
+      <Text style={[styles.onboardTitle, { textAlign: "center" }]}>
+        🏆 Félicitations !
       </Text>
 
       <Text
         style={{
-          fontSize: 15,
-          marginTop: 16,
+          fontSize: 18,
+          fontWeight: "700",
           textAlign: "center",
-          fontWeight: "600",
+          marginBottom: 22,
         }}
       >
-        3 500+ personnes ont déjà transformé leur relation à l’alcool.
+        Vous avez décidé de vous dépasser 🎯
       </Text>
-    </View>
 
-    {/* ESSAI */}
-    <Text
-      style={{
-        fontSize: 17,
-        fontWeight: "700",
-        textAlign: "center",
-        marginBottom: 12,
-      }}
-    >
-      ⭐ Essai gratuit 7 jours
-    </Text>
+      {/* BÉNÉFICES */}
+      <View style={{ width: "100%", marginBottom: 26 }}>
+        <Text style={{ fontSize: 15, lineHeight: 22 }}>
+          • <Text style={{ fontWeight: "700" }}>+25% d'énergie</Text> dès la première semaine{"\n"}
+          • <Text style={{ fontWeight: "700" }}>+30% de qualité du sommeil</Text>{"\n"}
+          • <Text style={{ fontWeight: "700" }}>–2 kg en moyenne</Text> au bout d'un mois{"\n"}
+          • <Text style={{ fontWeight: "700" }}>+40% de motivation</Text> et de bonne humeur{"\n"}
+          • <Text style={{ fontWeight: "700" }}>Peau plus nette</Text> et teint plus éclatant{"\n"}
+          • <Text style={{ fontWeight: "700" }}>Économies importantes</Text>{"\n"}
+          • Santé renforcée : risques de maladies{" "}
+          <Text style={{ fontWeight: "700" }}>nettement réduits</Text>
+        </Text>
 
-    {/* BOUTONS MENSUEL / ANNUEL */}
-    <View
-      style={{
-        flexDirection: "row",
-        gap: 12,
-        width: "100%",
-        marginBottom: 10,
-      }}
-    >
-      {/* MENSUEL */}
-      <TouchableOpacity
-        style={[
-          styles.planButton,
-          selectedPlan === "monthly" && styles.planButtonSelected,
-        ]}
-        activeOpacity={0.9}
-        onPress={() => setSelectedPlan("monthly")}
+        <Text
+          style={{
+            fontSize: 15,
+            marginTop: 16,
+            textAlign: "center",
+            fontWeight: "600",
+          }}
+        >
+          3 500+ personnes ont déjà transformé leur relation à l'alcool.
+        </Text>
+      </View>
+
+      {/* ESSAI */}
+      <Text
+        style={{
+          fontSize: 17,
+          fontWeight: "700",
+          textAlign: "center",
+          marginBottom: 12,
+        }}
       >
-        <Text
-          style={[
-            styles.planTitle,
-            selectedPlan === "monthly" && styles.planTextSelected,
-          ]}
-        >
-          Mensuel
-        </Text>
-        <Text
-          style={[
-            styles.planPrice,
-            selectedPlan === "monthly" && styles.planTextSelected,
-          ]}
-        >
-          0€
-        </Text>
-      </TouchableOpacity>
-
-      {/* ANNUEL */}
-      <TouchableOpacity
-        style={[
-          styles.planButton,
-          selectedPlan === "annual" && styles.planButtonSelected,
-        ]}
-        activeOpacity={0.9}
-        onPress={() => setSelectedPlan("annual")}
-      >
-        <Text
-          style={[
-            styles.planTitle,
-            selectedPlan === "annual" && styles.planTextSelected,
-          ]}
-        >
-          Annuel
-        </Text>
-        <Text
-          style={[
-            styles.planPrice,
-            selectedPlan === "annual" && styles.planTextSelected,
-          ]}
-        >
-          0€
-        </Text>
-      </TouchableOpacity>
-    </View>
-
-    {/* TEXTE PRIX */}
-    <Text style={styles.planSubtitle}>
-      Puis 4,99 € / mois ou 24,99 € / an (≈ 2 € / mois) – annulable à tout moment
-    </Text>
-
-    {/* BOUTON PRINCIPAL */}
-    <TouchableOpacity
-      style={[
-        styles.onboardButton,
-        { width: "80%", alignSelf: "center", marginTop: 6 },
-      ]}
-      activeOpacity={0.9}
-      onPress={async () => {
-  try {
-    const offerings = await Purchases.getOfferings();
-    const current = offerings.current;
-
-    if (!current) {
-      Alert.alert("Erreur", "Offre indisponible");
-      return;
-    }
-
-    const targetProductId =
-      selectedPlan === "annual" ? "sobermonth_yearly" : "sobermonth_monthly";
-
-    // 🔥 On cherche le package qui correspond EXACTEMENT à ton productId
-    const pkg = current.availablePackages.find(
-      (p) => p.product.identifier === targetProductId
-    );
-
-    if (!pkg) {
-      Alert.alert("Erreur", `Abonnement introuvable (${targetProductId})`);
-      return;
-    }
-
-    const { customerInfo } = await Purchases.purchasePackage(pkg);
-
-    const isActive = !!customerInfo.entitlements.active["premium"];
-
-    if (isActive) {
-      await AsyncStorage.setItem(STORAGE_KEY_FIRST_LAUNCH, "true");
-      setIsFirstLaunch(false);
-      setShowOnboarding(false);
-      setIsPremium(true);
-    } else {
-      Alert.alert("Info", "Abonnement non actif pour le moment.");
-    }
-  } catch (e: any) {
-    if (e?.userCancelled) return;
-    console.log("Purchase error:", e);
-    Alert.alert("Erreur", e?.message ?? "Paiement échoué");
-  }
-}}
-
-      
-    >
-      <Text style={styles.onboardButtonText}>
-        Commencer gratuitement
+        ⭐ Essai gratuit 7 jours
       </Text>
-    </TouchableOpacity>
 
-    <TouchableOpacity
-  activeOpacity={0.7}
-  onPress={() => {
-    // plus tard : Purchases.restorePurchases()
-    console.log("restore purchases");
-  }}
->
-  <Text
-    style={{
-      marginTop: 10,
-      fontSize: 13,
-      textDecorationLine: "underline",
-      color: "#555",
-    }}
-  >
-    Restaurer mes achats
-  </Text>
-</TouchableOpacity>
-
-
-    {/* TEXTE FOOTER */}
-    <Text
-      style={{
-        fontSize: 14,
-        textAlign: "center",
-        marginTop: 12,
-        color: "#444",
-      }}
-    >
-      Ton futur toi te dira merci ✨
-    </Text>
-  </View>
-);
-
-
-// --- ONBOARDING (1er lancement) ---
-if (isFirstLaunch && showOnboarding) {
-  let pageContent: React.ReactNode = null;
-
-  // PAGE 1
-  if (onboardingStep === 1) {
-    pageContent = (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", width: "100%" }}>
-        <Text style={[styles.onboardTitle, { textAlign: "center" }]}>Comment vous appelez-vous ?</Text>
-
-        <Text style={[styles.onboardSubtitle, { textAlign: "center" }]}>
-          On va personnaliser ton défi Sober Month.
-        </Text>
-
-        <View style={{ width: "65%", marginTop: 20 }}>
-          <TextInput
-            style={styles.onboardInput}
-            placeholder="Prénom"
-            placeholderTextColor="#B0B0B0"
-            value={userName}
-            onChangeText={setUserName}
-          />
-        </View>
-
+      {/* BOUTONS MENSUEL / ANNUEL */}
+      <View
+        style={{
+          flexDirection: "row",
+          gap: 12,
+          width: "100%",
+          marginBottom: 10,
+        }}
+      >
+        {/* MENSUEL */}
         <TouchableOpacity
           style={[
-            styles.onboardButton,
-            { width: "90%", alignSelf: "center", marginTop: 12 },
-            userName.trim().length < 2 && styles.onboardButtonDisabled,
+            styles.planButton,
+            selectedPlan === "monthly" && styles.planButtonSelected,
           ]}
           activeOpacity={0.9}
-          disabled={userName.trim().length < 2}
-          onPress={() => setOnboardingStep(2)}
+          disabled={isPurchasing}
+          onPress={() => setSelectedPlan("monthly")}
         >
-          <Text style={styles.onboardButtonText}>Continuer</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
-  // PAGE 2
-  if (onboardingStep === 2) {
-    pageContent = (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", width: "100%" }}>
-        <Text style={[styles.onboardTitle, { textAlign: "center" }]}>À quelle fréquence buvez-vous ?</Text>
-        <Text style={[styles.onboardSubtitle, { textAlign: "center" }]}>Soyez honnête, c’est pour vous aider.</Text>
-
-        <View style={[styles.onboardChoicesColumn, { width: "100%", alignItems: "center" }]}>
-          <TouchableOpacity
-            style={styles.onboardChoiceButton}
-            activeOpacity={0.9}
-            onPress={() => {
-              setDrinkFrequency("daily");
-              setOnboardingStep(3);
-            }}
+          <Text
+            style={[
+              styles.planTitle,
+              selectedPlan === "monthly" && styles.planTextSelected,
+            ]}
           >
-            <Text style={styles.onboardChoiceText}>Presque tous les jours</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.onboardChoiceButton}
-            activeOpacity={0.9}
-            onPress={() => {
-              setDrinkFrequency("several");
-              setOnboardingStep(3);
-            }}
-          >
-            <Text style={styles.onboardChoiceText}>Plusieurs fois par semaine</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.onboardChoiceButton}
-            activeOpacity={0.9}
-            onPress={() => {
-              setDrinkFrequency("weekly_or_occasionally");
-              setOnboardingStep(3);
-            }}
-          >
-            <Text style={styles.onboardChoiceText}>Une fois par semaine</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.onboardChoiceButton}
-            activeOpacity={0.9}
-            onPress={() => {
-              setDrinkFrequency("weekly_or_occasionally");
-              setOnboardingStep(3);
-            }}
-          >
-            <Text style={styles.onboardChoiceText}>Occasionnellement</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-    );
-  }
-
-  // PAGE 3
-  if (onboardingStep === 3) {
-    let reasons: string[] = [];
-
-    if (drinkFrequency === "daily") {
-      reasons = [
-        "Reprendre le contrôle sur ma consommation",
-        "Sentir mon corps et mon esprit plus clairs",
-        "Me prouver que je peux m’en sortir",
-        "Arrêter la fatigue permanente",
-        "Améliorer ma santé dès maintenant",
-      ];
-    } else if (drinkFrequency === "several") {
-      reasons = [
-        "Retrouver énergie et motivation maximale",
-        "Améliorer mon sommeil et mes matinées",
-        "Avoir plus de contrôle sur mes sorties",
-        "Réduire mes dépenses d'alcool",
-        "Me sentir fier(e) de réussir un défi personnel",
-      ];
-    } else {
-      reasons = [
-        "Me sentir au top physiquement et mentallement",
-        "Améliorer concentration et productivité",
-        "Mieux dormir et récupérer",
-        "Réduire mes dépenses d'alcool",
-        "Dépasser mes limites et réussir un challenge",
-      ];
-    }
-
-    pageContent = (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center", width: "100%" }}>
-        <Text style={[styles.onboardTitle, { textAlign: "center" }]}>Pourquoi souhaitez-vous arrêter 1 mois ?</Text>
-
-        {userName.trim().length > 0 && (
-          <Text style={[styles.onboardSubtitle, { textAlign: "center", marginTop: 4 }]}>
-            {userName.trim()}, choisissez ce qui vous parle le plus.
+            Mensuel
           </Text>
-        )}
+          <Text
+            style={[
+              styles.planPrice,
+              selectedPlan === "monthly" && styles.planTextSelected,
+            ]}
+          >
+            0€
+          </Text>
+        </TouchableOpacity>
 
-        <View style={[styles.onboardChoicesColumn, { width: "100%", alignItems: "center", marginTop: 16 }]}>
-          {reasons.map((reason) => {
-            const selected = selectedReasons.includes(reason);
-            return (
-              <TouchableOpacity
-                key={reason}
-                style={[styles.onboardChoiceButton, selected && styles.onboardChoiceButtonSelected]}
-                activeOpacity={0.9}
-                onPress={() => toggleReason(reason)}
-              >
-                <Text style={[styles.onboardChoiceText, selected && styles.onboardChoiceTextSelected]}>
-                  {reason}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
-
+        {/* ANNUEL */}
         <TouchableOpacity
-          style={[styles.onboardButton, { width: "80%", alignSelf: "center", marginTop: 20 }]}
+          style={[
+            styles.planButton,
+            selectedPlan === "annual" && styles.planButtonSelected,
+          ]}
           activeOpacity={0.9}
-          onPress={() => setOnboardingStep(4)}
+          disabled={isPurchasing}
+          onPress={() => setSelectedPlan("annual")}
         >
-          <Text style={styles.onboardButtonText}>Continuer</Text>
+          <Text
+            style={[
+              styles.planTitle,
+              selectedPlan === "annual" && styles.planTextSelected,
+            ]}
+          >
+            Annuel
+          </Text>
+          <Text
+            style={[
+              styles.planPrice,
+              selectedPlan === "annual" && styles.planTextSelected,
+            ]}
+          >
+            0€
+          </Text>
         </TouchableOpacity>
       </View>
+
+      {/* TEXTE PRIX */}
+      <Text style={styles.planSubtitle}>
+        Puis 4,99 € / mois ou 24,99 € / an (≈ 2 € / mois) – annulable à tout moment
+      </Text>
+
+      {/* BOUTON PRINCIPAL - FIXED */}
+      <TouchableOpacity
+        style={[
+          styles.onboardButton,
+          { width: "80%", alignSelf: "center", marginTop: 6 },
+          isPurchasing && { opacity: 0.6 }
+        ]}
+        activeOpacity={0.9}
+        disabled={isPurchasing}
+        onPress={startTrial}
+      >
+        <Text style={styles.onboardButtonText}>
+          {isPurchasing ? "Chargement..." : "Commencer gratuitement"}
+        </Text>
+      </TouchableOpacity>
+
+      {/* RESTORE BUTTON - FIXED */}
+      <TouchableOpacity
+        activeOpacity={0.7}
+        disabled={isPurchasing}
+        onPress={restorePurchases}
+      >
+        <Text
+          style={{
+            marginTop: 10,
+            fontSize: 13,
+            textDecorationLine: "underline",
+            color: isPurchasing ? "#AAA" : "#555",
+          }}
+        >
+          {isPurchasing ? "Restauration..." : "Restaurer mes achats"}
+        </Text>
+      </TouchableOpacity>
+
+      {/* TEXTE FOOTER */}
+      <Text
+        style={{
+          fontSize: 14,
+          textAlign: "center",
+          marginTop: 12,
+          color: "#444",
+        }}
+      >
+        Ton futur toi te dira merci ✨
+      </Text>
+    </View>
+  );
+
+  // --- ONBOARDING (1er lancement) ---
+  if (isFirstLaunch && showOnboarding) {
+    let pageContent: React.ReactNode = null;
+
+    // PAGE 1
+    if (onboardingStep === 1) {
+      pageContent = (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", width: "100%" }}>
+          <Text style={[styles.onboardTitle, { textAlign: "center" }]}>Comment vous appelez-vous ?</Text>
+
+          <Text style={[styles.onboardSubtitle, { textAlign: "center" }]}>
+            On va personnaliser ton défi Sober Month.
+          </Text>
+
+          <View style={{ width: "65%", marginTop: 20 }}>
+            <TextInput
+              style={styles.onboardInput}
+              placeholder="Prénom"
+              placeholderTextColor="#B0B0B0"
+              value={userName}
+              onChangeText={setUserName}
+            />
+          </View>
+
+          <TouchableOpacity
+            style={[
+              styles.onboardButton,
+              { width: "90%", alignSelf: "center", marginTop: 12 },
+              userName.trim().length < 2 && styles.onboardButtonDisabled,
+            ]}
+            activeOpacity={0.9}
+            disabled={userName.trim().length < 2}
+            onPress={() => setOnboardingStep(2)}
+          >
+            <Text style={styles.onboardButtonText}>Continuer</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
+    // PAGE 2
+    if (onboardingStep === 2) {
+      pageContent = (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", width: "100%" }}>
+          <Text style={[styles.onboardTitle, { textAlign: "center" }]}>À quelle fréquence buvez-vous ?</Text>
+          <Text style={[styles.onboardSubtitle, { textAlign: "center" }]}>Soyez honnête, c'est pour vous aider.</Text>
+
+          <View style={[styles.onboardChoicesColumn, { width: "100%", alignItems: "center" }]}>
+            <TouchableOpacity
+              style={styles.onboardChoiceButton}
+              activeOpacity={0.9}
+              onPress={() => {
+                setDrinkFrequency("daily");
+                setOnboardingStep(3);
+              }}
+            >
+              <Text style={styles.onboardChoiceText}>Presque tous les jours</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.onboardChoiceButton}
+              activeOpacity={0.9}
+              onPress={() => {
+                setDrinkFrequency("several");
+                setOnboardingStep(3);
+              }}
+            >
+              <Text style={styles.onboardChoiceText}>Plusieurs fois par semaine</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.onboardChoiceButton}
+              activeOpacity={0.9}
+              onPress={() => {
+                setDrinkFrequency("weekly_or_occasionally");
+                setOnboardingStep(3);
+              }}
+            >
+              <Text style={styles.onboardChoiceText}>Une fois par semaine</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.onboardChoiceButton}
+              activeOpacity={0.9}
+              onPress={() => {
+                setDrinkFrequency("weekly_or_occasionally");
+                setOnboardingStep(3);
+              }}
+            >
+              <Text style={styles.onboardChoiceText}>Occasionnellement</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      );
+    }
+
+    // PAGE 3
+    if (onboardingStep === 3) {
+      let reasons: string[] = [];
+
+      if (drinkFrequency === "daily") {
+        reasons = [
+          "Reprendre le contrôle sur ma consommation",
+          "Sentir mon corps et mon esprit plus clairs",
+          "Me prouver que je peux m'en sortir",
+          "Arrêter la fatigue permanente",
+          "Améliorer ma santé dès maintenant",
+        ];
+      } else if (drinkFrequency === "several") {
+        reasons = [
+          "Retrouver énergie et motivation maximale",
+          "Améliorer mon sommeil et mes matinées",
+          "Avoir plus de contrôle sur mes sorties",
+          "Réduire mes dépenses d'alcool",
+          "Me sentir fier(e) de réussir un défi personnel",
+        ];
+      } else {
+        reasons = [
+          "Me sentir au top physiquement et mentallement",
+          "Améliorer concentration et productivité",
+          "Mieux dormir et récupérer",
+          "Réduire mes dépenses d'alcool",
+          "Dépasser mes limites et réussir un challenge",
+        ];
+      }
+
+      pageContent = (
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center", width: "100%" }}>
+          <Text style={[styles.onboardTitle, { textAlign: "center" }]}>Pourquoi souhaitez-vous arrêter 1 mois ?</Text>
+
+          {userName.trim().length > 0 && (
+            <Text style={[styles.onboardSubtitle, { textAlign: "center", marginTop: 4 }]}>
+              {userName.trim()}, choisissez ce qui vous parle le plus.
+            </Text>
+          )}
+
+          <View style={[styles.onboardChoicesColumn, { width: "100%", alignItems: "center", marginTop: 16 }]}>
+            {reasons.map((reason) => {
+              const selected = selectedReasons.includes(reason);
+              return (
+                <TouchableOpacity
+                  key={reason}
+                  style={[styles.onboardChoiceButton, selected && styles.onboardChoiceButtonSelected]}
+                  activeOpacity={0.9}
+                  onPress={() => toggleReason(reason)}
+                >
+                  <Text style={[styles.onboardChoiceText, selected && styles.onboardChoiceTextSelected]}>
+                    {reason}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          <TouchableOpacity
+            style={[styles.onboardButton, { width: "80%", alignSelf: "center", marginTop: 20 }]}
+            activeOpacity={0.9}
+            onPress={() => setOnboardingStep(4)}
+          >
+            <Text style={styles.onboardButtonText}>Continuer</Text>
+          </TouchableOpacity>
+        </View>
+      );
+    }
+
+    // PAGE 4 (paywall)
+    if (onboardingStep === 4) {
+      pageContent = <Paywall />;
+    }
+
+    return (
+      <SafeAreaView style={styles.onboardSafe}>
+        <StatusBar barStyle="dark-content" />
+        <View style={[styles.onboardRoot, styles.onboardCentered]}>{pageContent}</View>
+      </SafeAreaView>
     );
   }
 
-  // PAGE 4 (paywall) = composant Paywall
-  if (onboardingStep === 4) {
-    pageContent = <Paywall />;
+  // --- HARD PAYWALL (si pas premium) ---
+  if (!isPremium) {
+    return (
+      <SafeAreaView style={styles.onboardSafe}>
+        <StatusBar barStyle="dark-content" />
+        <View style={[styles.onboardRoot, styles.onboardCentered]}>
+          <Paywall />
+        </View>
+      </SafeAreaView>
+    );
   }
-
-  return (
-    <SafeAreaView style={styles.onboardSafe}>
-      <StatusBar barStyle="dark-content" />
-      <View style={[styles.onboardRoot, styles.onboardCentered]}>{pageContent}</View>
-    </SafeAreaView>
-  );
-}
-
-// --- HARD PAYWALL (si pas premium) ---
-if (!isPremium) {
-  return (
-    <SafeAreaView style={styles.onboardSafe}>
-      <StatusBar barStyle="dark-content" />
-      <View style={[styles.onboardRoot, styles.onboardCentered]}>
-        <Paywall />
-      </View>
-    </SafeAreaView>
-  );
-}
-
-
-
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -1434,7 +1273,7 @@ if (!isPremium) {
       <View style={styles.root}>
         {/* PARTIE STICKY */}
         <View style={styles.stickyHeader}>
-          {/* Ligne du haut : stats, bouton "envie de boire", réglages */}
+          {/* Ligne du haut */}
           <View style={styles.topRow}>
             <TouchableOpacity
               style={styles.topIconButton}
@@ -1447,86 +1286,83 @@ if (!isPremium) {
               />
             </TouchableOpacity>
             <TouchableOpacity
-  style={styles.mainCTA}
-  onPress={() => {
-    setCravingStep(1);
-    setCravingVisible(true);
-  }}
->
-  <Text style={styles.mainCTATitle}>Envie de boire ?</Text>
-  <Text style={styles.mainCTASubtitle}>Clique ici</Text>
-</TouchableOpacity>
-
+              style={styles.mainCTA}
+              onPress={() => {
+                setCravingStep(1);
+                setCravingVisible(true);
+              }}
+            >
+              <Text style={styles.mainCTATitle}>Envie de boire ?</Text>
+              <Text style={styles.mainCTASubtitle}>Clique ici</Text>
+            </TouchableOpacity>
 
             <TouchableOpacity
-  style={styles.topIconButton}
-  onPress={() => setSettingsVisible(true)}
->
-  <Ionicons name="settings-sharp" size={28} color="black" />
-</TouchableOpacity>
-
+              style={styles.topIconButton}
+              onPress={() => setSettingsVisible(true)}
+            >
+              <Ionicons name="settings-sharp" size={28} color="black" />
+            </TouchableOpacity>
           </View>
 
-          {/* Cartes de stats visibles uniquement pour le mois en cours */}
+          {/* Cartes de stats */}
           {isCurrentSelectedMonth && (
-  <View style={styles.statsRow}>
-    {/* Jours sobres */}
-    <View style={[styles.statCard, styles.statCardLight]}>
-      <View style={styles.statStickerTopCenter}>
-        <Image
-          source={haloIcon}
-          style={styles.stickerHalo}
-          resizeMode="contain"
-        />
-      </View>
+            <View style={styles.statsRow}>
+              {/* Jours sobres */}
+              <View style={[styles.statCard, styles.statCardLight]}>
+                <View style={styles.statStickerTopCenter}>
+                  <Image
+                    source={haloIcon}
+                    style={styles.stickerHalo}
+                    resizeMode="contain"
+                  />
+                </View>
 
-      <View style={styles.statContentCenter}>
-        <Text style={styles.statNumber}>{totalSober}</Text>
-        <Text style={styles.statLabel}>
-        jours{"\n"}sobres</Text>
-      </View>
-    </View>
+                <View style={styles.statContentCenter}>
+                  <Text style={styles.statNumber}>{totalSober}</Text>
+                  <Text style={styles.statLabel}>
+                  jours{"\n"}sobres</Text>
+                </View>
+              </View>
 
-    {/* Jours consécutifs (série actuelle) */}
-    <View style={[styles.statCard, styles.statCardMiddle]}>
-      <View style={styles.statStickerFlames}>
-        <Image
-          source={flameSmallIcon}
-          style={styles.stickerFlameSmall}
-          resizeMode="contain"
-        />
-        <Image
-          source={flameBigIcon}
-          style={styles.stickerFlameBig}
-          resizeMode="contain"
-        />
-      </View>
+              {/* Jours consécutifs */}
+              <View style={[styles.statCard, styles.statCardMiddle]}>
+                <View style={styles.statStickerFlames}>
+                  <Image
+                    source={flameSmallIcon}
+                    style={styles.stickerFlameSmall}
+                    resizeMode="contain"
+                  />
+                  <Image
+                    source={flameBigIcon}
+                    style={styles.stickerFlameBig}
+                    resizeMode="contain"
+                  />
+                </View>
 
-      <View style={styles.statContentCenter}>
-        <Text style={styles.statNumber}>{currentSoberStreak}</Text>
-        <Text style={styles.statLabel}>
-        jours{"\n"}consécutifs</Text>
-      </View>
-    </View>
+                <View style={styles.statContentCenter}>
+                  <Text style={styles.statNumber}>{currentSoberStreak}</Text>
+                  <Text style={styles.statLabel}>
+                  jours{"\n"}consécutifs</Text>
+                </View>
+              </View>
 
-    {/* Jours restants */}
-    <View style={[styles.statCard, styles.statCardLight]}>
-      <View style={styles.statStickerHourglass}>
-        <Image
-          source={hourglassIcon}
-          style={styles.stickerHourglass}
-          resizeMode="contain"
-        />
-      </View>
+              {/* Jours restants */}
+              <View style={[styles.statCard, styles.statCardLight]}>
+                <View style={styles.statStickerHourglass}>
+                  <Image
+                    source={hourglassIcon}
+                    style={styles.stickerHourglass}
+                    resizeMode="contain"
+                  />
+                </View>
 
-      <View style={styles.statContentCenter}>
-        <Text style={styles.statNumber}>{daysRemaining}</Text>
-        <Text style={styles.statLabel}>jours{"\n"}restants</Text>
-      </View>
-    </View>
-  </View>
-)}
-
+                <View style={styles.statContentCenter}>
+                  <Text style={styles.statNumber}>{daysRemaining}</Text>
+                  <Text style={styles.statLabel}>jours{"\n"}restants</Text>
+                </View>
+              </View>
+            </View>
+          )}
 
           {/* Sélecteur de mois */}
           <View style={styles.monthSelectorWrapper}>
@@ -1570,80 +1406,79 @@ if (!isPremium) {
         >
           <View style={styles.calendarGrid}>
           {days.map((day) => {
-  const dayDate = new Date(
-    selectedYear,
-    selectedMonthIndex,
-    day
-  );
-  const canEdit = dayDate < today;
+            const dayDate = new Date(
+              selectedYear,
+              selectedMonthIndex,
+              day
+            );
+            const canEdit = dayDate < today;
 
-  const state: DayState = monthState[day] ?? { status: "none" };
+            const state: DayState = monthState[day] ?? { status: "none" };
 
-  const drinkLevel =
-    state.status === "drank" ? state.level : undefined;
-  const hasDrinkInfo = state.status === "drank";
+            const drinkLevel =
+              state.status === "drank" ? state.level : undefined;
+            const hasDrinkInfo = state.status === "drank";
 
-  const quoteText =
-    typeof state.quoteIndex === "number"
-      ? QUOTES[state.quoteIndex] ?? DEFAULT_QUOTE
-      : DEFAULT_QUOTE;
+            const quoteText =
+              typeof state.quoteIndex === "number"
+                ? QUOTES[state.quoteIndex] ?? DEFAULT_QUOTE
+                : DEFAULT_QUOTE;
 
-  const bgImage =
-    typeof state.imageIndex === "number"
-      ? DAY_IMAGES[state.imageIndex]
-      : DAY_IMAGES[0];
+            const bgImage =
+              typeof state.imageIndex === "number"
+                ? DAY_IMAGES[state.imageIndex]
+                : DAY_IMAGES[0];
 
-  let content;
+            let content;
 
-  if (state.status === "sober") {
-    // carte "sobre" = image nature + grand numéro blanc
-    content = <DaySoberCard day={day} backgroundImage={bgImage} />;
-  } else if (state.status === "drank") {
-    content = (
-      <DayQuoteCard
-        day={day}
-        canEdit={canEdit}
-        hasDrinkInfo={true}
-        drinkLevel={drinkLevel}
-        isSkipped={false}
-        quoteText={quoteText}
-      />
-    );
-  } else if (state.status === "skip") {
-    content = (
-      <DayQuoteCard
-        day={day}
-        canEdit={canEdit}
-        hasDrinkInfo={false}
-        isSkipped={true}
-        quoteText={quoteText}
-      />
-    );
-  } else {
-    content = (
-      <DayEmptyCard
-        day={day}
-        canEdit={canEdit}
-        hasDrinkInfo={false}
-        drinkLevel={undefined}
-      />
-    );
-  }
+            if (state.status === "sober") {
+              content = <DaySoberCard day={day} backgroundImage={bgImage} />;
+            } else if (state.status === "drank") {
+              content = (
+                <DayQuoteCard
+                  day={day}
+                  canEdit={canEdit}
+                  hasDrinkInfo={true}
+                  drinkLevel={drinkLevel}
+                  isSkipped={false}
+                  quoteText={quoteText}
+                />
+              );
+            } else if (state.status === "skip") {
+              content = (
+                <DayQuoteCard
+                  day={day}
+                  canEdit={canEdit}
+                  hasDrinkInfo={false}
+                  isSkipped={true}
+                  quoteText={quoteText}
+                />
+              );
+            } else {
+              content = (
+                <DayEmptyCard
+                  day={day}
+                  canEdit={canEdit}
+                  hasDrinkInfo={false}
+                  drinkLevel={undefined}
+                />
+              );
+            }
 
-  if (!canEdit) {
-    return <View key={day}>{content}</View>;
-  }
+            if (!canEdit) {
+              return <View key={day}>{content}</View>;
+            }
 
-  return (
-    <TouchableOpacity
-      key={day}
-      activeOpacity={0.9}
-      onPress={() => openDayModal(day)}
-    >
-      {content}
-    </TouchableOpacity>
-  );
-})}
+            return (
+              <TouchableOpacity
+                key={day}
+                activeOpacity={0.9}
+                onPress={() => openDayModal(day)}
+              >
+                {content}
+              </TouchableOpacity>
+            );
+          })}
 
           </View>
         </ScrollView>
@@ -1664,7 +1499,6 @@ if (!isPremium) {
             <View style={styles.monthModalCard}>
               <Text style={styles.monthModalTitle}>Choisir un mois</Text>
 
-              {/* Ligne 2025 + Janvier sobre 2026 */}
               <View style={styles.yearRow}>
                 <TouchableOpacity
                   style={[
@@ -1705,7 +1539,6 @@ if (!isPremium) {
                 </TouchableOpacity>
               </View>
 
-              {/* Mois 2025 visibles quand 2025 est sélectionné */}
               {selectedGroup === "2025" && (
                 <View style={styles.monthGrid}>
                   {MONTHS_2025.map((option) => {
@@ -1768,7 +1601,6 @@ if (!isPremium) {
           onRequestClose={closeDayModal}
         >
           <SafeAreaView style={styles.dayModalSafe}>
-            {/* HEADER */}
             <View style={styles.dayModalHeader}>
               <View style={{ width: 26 }} />
               <Text style={styles.dayModalHeaderTitle}>
@@ -1782,16 +1614,14 @@ if (!isPremium) {
               </TouchableOpacity>
             </View>
 
-            {/* CONTENU STEP 1 */}
             {dayModalStep === 1 && (
               <View style={styles.dayModalContent}>
                 <Text style={styles.dayModalQuestion}>
-                  Avez-vous bu de l’alcool{"\n"}
+                  Avez-vous bu de l'alcool{"\n"}
                   ce jour-ci ?
                 </Text>
 
                 <View style={styles.dayModalChoices}>
-                  {/* Je n’ai pas bu */}
                   <TouchableOpacity
                     style={styles.dayChoiceCard}
                     activeOpacity={0.9}
@@ -1803,11 +1633,10 @@ if (!isPremium) {
                       resizeMode="contain"
                     />
                     <Text style={styles.dayChoiceLabel}>
-                      JE N’AI PAS BU
+                      JE N'AI PAS BU
                     </Text>
                   </TouchableOpacity>
 
-                  {/* J’ai bu */}
                   <TouchableOpacity
                     style={styles.dayChoiceCard}
                     activeOpacity={0.9}
@@ -1818,13 +1647,12 @@ if (!isPremium) {
                       style={styles.dayChoiceIcon}
                       resizeMode="contain"
                     />
-                    <Text style={styles.dayChoiceLabel}>J’AI BU</Text>
+                    <Text style={styles.dayChoiceLabel}>J'AI BU</Text>
                   </TouchableOpacity>
                 </View>
               </View>
             )}
 
-            {/* CONTENU STEP 2 */}
             {dayModalStep === 2 && (
               <View style={styles.dayModalContent}>
                 <Text style={styles.dayModalQuestionStep2}>
@@ -1876,7 +1704,7 @@ if (!isPremium) {
           </SafeAreaView>
         </Modal>
 
-        {/* MODAL STATS (bouton graphique en haut à gauche) */}
+        {/* MODAL STATS */}
         <Modal
           visible={isStatsModalVisible}
           transparent
@@ -1894,9 +1722,7 @@ if (!isPremium) {
                 {MONTH_NAMES_FR[selectedMonthIndex]} {selectedYear}
               </Text>
 
-              {/* 1ère ligne : sobres / consécutifs max / restants */}
               <View style={styles.statsRow}>
-                {/* Jours sobres */}
                 <View style={[styles.statCard, styles.statCardLight]}>
                   <View style={styles.statStickerTopCenter}>
                     <Image
@@ -1909,10 +1735,14 @@ if (!isPremium) {
                   <View style={styles.statContentCenter}>
                     <Text style={styles.statNumber}>{totalSober}</Text>
                     <Text style={styles.statLabel}>jours sobres</Text>
-                  </View>
+
+
+
+
+
+                    </View>
                 </View>
 
-                {/* Jours consécutifs max */}
                 <View style={[styles.statCard, styles.statCardMiddle]}>
                   <View style={styles.statStickerFlames}>
                     <Image
@@ -1933,7 +1763,6 @@ if (!isPremium) {
                   </View>
                 </View>
 
-                {/* Jours restants */}
                 <View style={[styles.statCard, styles.statCardLight]}>
                   <View style={styles.statStickerHourglass}>
                     <Image
@@ -1950,7 +1779,6 @@ if (!isPremium) {
                 </View>
               </View>
 
-              {/* 2e ligne : jours jaune / orange / rouge */}
               <View style={[styles.statsRow, { marginTop: 10 }]}>
                 <View style={[styles.statCard, styles.statCardLight]}>
                   <View style={styles.statContentCenter}>
@@ -1977,123 +1805,116 @@ if (!isPremium) {
           </View>
         </Modal>
 
-{/* MODAL PARAMÈTRES */}
-<Modal
-  visible={isSettingsVisible}
-  animationType="slide"
-  presentationStyle="fullScreen"
-  onRequestClose={() => setSettingsVisible(false)}
->
-  <SafeAreaView style={styles.settingsSafe}>
-    {/* Header */}
-    <View style={styles.settingsHeader}>
-      <View style={{ width: 26 }} />
-      <Text style={styles.settingsTitle}>Paramètres</Text>
-      <TouchableOpacity
-        onPress={() => setSettingsVisible(false)}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-      >
-        <Ionicons name="close" size={26} color="#000" />
-      </TouchableOpacity>
-    </View>
+        {/* MODAL PARAMÈTRES */}
+        <Modal
+          visible={isSettingsVisible}
+          animationType="slide"
+          presentationStyle="fullScreen"
+          onRequestClose={() => setSettingsVisible(false)}
+        >
+          <SafeAreaView style={styles.settingsSafe}>
+            <View style={styles.settingsHeader}>
+              <View style={{ width: 26 }} />
+              <Text style={styles.settingsTitle}>Paramètres</Text>
+              <TouchableOpacity
+                onPress={() => setSettingsVisible(false)}
+                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+              >
+                <Ionicons name="close" size={26} color="#000" />
+              </TouchableOpacity>
+            </View>
 
-    <ScrollView
-      style={styles.settingsScroll}
-      contentContainerStyle={styles.settingsScrollContent}
-    >
-      {/* Envoyer un email */}
-      <TouchableOpacity
-        style={styles.settingsRow}
-        activeOpacity={0.7}
-        onPress={handleSendEmail}
-      >
-        <Image source={mailIcon} style={styles.settingsIcon} />
-        <View style={styles.settingsTextBlock}>
-          <Text style={styles.settingsRowTitle}>Envoyer un email</Text>
-          <Text style={styles.settingsRowSubtitle}>
-            Idées, bugs et suggestions bienvenues
-          </Text>
-        </View>
-      </TouchableOpacity>
+            <ScrollView
+              style={styles.settingsScroll}
+              contentContainerStyle={styles.settingsScrollContent}
+            >
+              <TouchableOpacity
+                style={styles.settingsRow}
+                activeOpacity={0.7}
+                onPress={handleSendEmail}
+              >
+                <Image source={mailIcon} style={styles.settingsIcon} />
+                <View style={styles.settingsTextBlock}>
+                  <Text style={styles.settingsRowTitle}>Envoyer un email</Text>
+                  <Text style={styles.settingsRowSubtitle}>
+                    Idées, bugs et suggestions bienvenues
+                  </Text>
+                </View>
+              </TouchableOpacity>
 
-      {/* Notifications */}
-      <View style={styles.settingsRow}>
-        <Image source={bellIcon} style={styles.settingsIcon} />
-        <View style={styles.settingsTextBlock}>
-          <Text style={styles.settingsRowTitle}>
-            Activer les notifications
-          </Text>
-          <Text style={styles.settingsRowSubtitle}>
-            Rappels doux, envoyés chaque jour
-          </Text>
-        </View>
-        <Switch
-          value={notificationsEnabled}
-          onValueChange={toggleNotifications}
-        />
-      </View>
+              <View style={styles.settingsRow}>
+                <Image source={bellIcon} style={styles.settingsIcon} />
+                <View style={styles.settingsTextBlock}>
+                  <Text style={styles.settingsRowTitle}>
+                    Activer les notifications
+                  </Text>
+                  <Text style={styles.settingsRowSubtitle}>
+                    Rappels doux, envoyés chaque jour
+                  </Text>
+                </View>
+                <Switch
+                  value={notificationsEnabled}
+                  onValueChange={toggleNotifications}
+                />
+              </View>
 
-      {/* CGU */}
-      <TouchableOpacity
-        style={styles.settingsRow}
-        activeOpacity={0.7}
-        onPress={handleOpenTerms}
-      >
-        <Image source={docIcon} style={styles.settingsIcon} />
-        <View style={styles.settingsTextBlock}>
-          <Text style={styles.settingsRowTitle}>
-            Voir les conditions d’utilisation
-          </Text>
-          <Text style={styles.settingsRowSubtitle}>
-            Règles d’utilisation de l’app
-          </Text>
-        </View>
-      </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.settingsRow}
+                activeOpacity={0.7}
+                onPress={handleOpenTerms}
+              >
+                <Image source={docIcon} style={styles.settingsIcon} />
+                <View style={styles.settingsTextBlock}>
+                  <Text style={styles.settingsRowTitle}>
+                    Voir les conditions d'utilisation
+                  </Text>
+                  <Text style={styles.settingsRowSubtitle}>
+                    Règles d'utilisation de l'app
+                  </Text>
+                </View>
+              </TouchableOpacity>
 
-      {/* Confidentialité */}
-      <TouchableOpacity
-        style={styles.settingsRow}
-        activeOpacity={0.7}
-        onPress={handleOpenPrivacy}
-      >
-        <Image source={lockIcon} style={styles.settingsIcon} />
-        <View style={styles.settingsTextBlock}>
-          <Text style={styles.settingsRowTitle}>
-            Voir la politique de confidentialité
-          </Text>
-          <Text style={styles.settingsRowSubtitle}>
-            Comment tes données sont protégées
-          </Text>
-        </View>
-      </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.settingsRow}
+                activeOpacity={0.7}
+                onPress={handleOpenPrivacy}
+              >
+                <Image source={lockIcon} style={styles.settingsIcon} />
+                <View style={styles.settingsTextBlock}>
+                  <Text style={styles.settingsRowTitle}>
+                    Voir la politique de confidentialité
+                  </Text>
+                  <Text style={styles.settingsRowSubtitle}>
+                    Comment tes données sont protégées
+                  </Text>
+                </View>
+              </TouchableOpacity>
 
-      {/* Reset data */}
-      <TouchableOpacity
-        style={[styles.settingsRow, styles.settingsRowDanger]}
-        activeOpacity={0.7}
-        onPress={handleResetData}
-      >
-        <Image source={binIcon} style={styles.settingsIcon} />
-        <View style={styles.settingsTextBlock}>
-          <Text
-            style={[
-              styles.settingsRowTitle,
-              styles.settingsRowTitleDanger,
-            ]}
-          >
-            Réinitialiser les données
-          </Text>
-          <Text style={styles.settingsRowSubtitle}>
-            Effacer l’historique et repartir de zéro
-          </Text>
-        </View>
-      </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.settingsRow, styles.settingsRowDanger]}
+                activeOpacity={0.7}
+                onPress={handleResetData}
+              >
+                <Image source={binIcon} style={styles.settingsIcon} />
+                <View style={styles.settingsTextBlock}>
+                  <Text
+                    style={[
+                      styles.settingsRowTitle,
+                      styles.settingsRowTitleDanger,
+                    ]}
+                  >
+                    Réinitialiser les données
+                  </Text>
+                  <Text style={styles.settingsRowSubtitle}>
+                    Effacer l'historique et repartir de zéro
+                  </Text>
+                </View>
+              </TouchableOpacity>
 
-      <Text style={styles.settingsVersion}>VERSION 1.0.0</Text>
-    </ScrollView>
-  </SafeAreaView>
-</Modal>
-
+              <Text style={styles.settingsVersion}>VERSION 1.0.0</Text>
+            </ScrollView>
+          </SafeAreaView>
+        </Modal>
 
         {/* MODAL "ENVIE DE BOIRE ?" */}
         <Modal
@@ -2115,12 +1936,9 @@ if (!isPremium) {
             </View>
 
             <View style={styles.cravingContent}>
-              {/* ÉCRAN 1 : Respire avant de décider */}
               {cravingStep === 1 && (
                 <>
-                    <Text style={styles.cravingTitle}>
-      Respire
-    </Text>
+                  <Text style={styles.cravingTitle}>Respire</Text>
                   <Text style={styles.cravingSubtitle}>
                     Ne pense à rien, respire, ça fait du bien.{"\n"}
                   </Text>
@@ -2148,30 +1966,27 @@ if (!isPremium) {
                 </>
               )}
 
-              {/* ÉCRAN 2 : Bois un verre d'eau */}
               {cravingStep === 2 && (
-  <>
-    <Text style={styles.cravingTitle}>Bois un verre d’eau</Text>
-    <Text style={styles.cravingSubtitle}>
-      L’hydratation aide ton corps à faire redescendre l’envie.
-      {"\n"}
-      Prends un grand verre d’eau avant de décider la suite.
-    </Text>
+                <>
+                  <Text style={styles.cravingTitle}>Bois un verre d'eau</Text>
+                  <Text style={styles.cravingSubtitle}>
+                    L'hydratation aide ton corps à faire redescendre l'envie.
+                    {"\n"}
+                    Prends un grand verre d'eau avant de décider la suite.
+                  </Text>
 
-    <TouchableOpacity
-      style={[styles.cravingPrimaryButton, { marginTop: 40 }]}
-      activeOpacity={0.9}
-      onPress={() => setCravingStep(3)}
-    >
-      <Text style={styles.cravingPrimaryButtonText}>
-        C’est fait
-      </Text>
-    </TouchableOpacity>
-  </>
-)}
+                  <TouchableOpacity
+                    style={[styles.cravingPrimaryButton, { marginTop: 40 }]}
+                    activeOpacity={0.9}
+                    onPress={() => setCravingStep(3)}
+                  >
+                    <Text style={styles.cravingPrimaryButtonText}>
+                      C'est fait
+                    </Text>
+                  </TouchableOpacity>
+                </>
+              )}
 
-
-              {/* ÉCRAN 3 : Rappel du pourquoi + série */}
               {cravingStep === 3 && (
                 <>
                   <Text style={styles.cravingTitle}>
@@ -2179,20 +1994,19 @@ if (!isPremium) {
                   </Text>
 
                   <View style={styles.cravingReasonsContainer}>
-  {[
-    "+25% d’énergie quotidienne",
-    "+30% de qualité de sommeil",
-    "+40% de bonne humeur",
-    "Un corps plus sain",
-    "Un teint plus éclatant",
-    "Une réduction massive des risques pour la santé",
-  ].map((benefit) => (
-    <View key={benefit} style={styles.cravingReasonChip}>
-      <Text style={styles.cravingReasonText}>{benefit}</Text>
-    </View>
-  ))}
-</View>
-
+                    {[
+                      "+25% d'énergie quotidienne",
+                      "+30% de qualité de sommeil",
+                      "+40% de bonne humeur",
+                      "Un corps plus sain",
+                      "Un teint plus éclatant",
+                      "Une réduction massive des risques pour la santé",
+                    ].map((benefit) => (
+                      <View key={benefit} style={styles.cravingReasonChip}>
+                        <Text style={styles.cravingReasonText}>{benefit}</Text>
+                      </View>
+                    ))}
+                  </View>
 
                   <View style={{ marginTop: 18 }}>
                     {currentSoberStreak >= 2 ? (
@@ -2205,7 +2019,7 @@ if (!isPremium) {
                       </Text>
                     ) : (
                       <Text style={styles.cravingMessage}>
-                        C’est complètement normal d’avoir envie, mais{" "}
+                        C'est complètement normal d'avoir envie, mais{" "}
                         <Text style={styles.cravingMessageBold}>
                           résister est la chose la plus courageuse
                         </Text>{" "}
@@ -2218,26 +2032,22 @@ if (!isPremium) {
                     </Text>
                   </View>
                   <TouchableOpacity
-  style={[styles.cravingPrimaryButton, { marginTop: 32 }]}
-  activeOpacity={0.9}
-  onPress={() => {
-    setShowCongrats(true);   // lance les confettis
-    setCravingVisible(false); // ferme le flow "Envie de boire ?"
-  }}
->
-  <Text style={styles.cravingPrimaryButtonText}>
-    Je continue sans boire
-  </Text>
-</TouchableOpacity>
-
-
+                    style={[styles.cravingPrimaryButton, { marginTop: 32 }]}
+                    activeOpacity={0.9}
+                    onPress={() => {
+                      setShowCongrats(true);
+                      setCravingVisible(false);
+                    }}
+                  >
+                    <Text style={styles.cravingPrimaryButtonText}>
+                      Je continue sans boire
+                    </Text>
+                  </TouchableOpacity>
                 </>
               )}
             </View>
           </SafeAreaView>
         </Modal>
-
-
 
         {/* OVERLAY CONFETTIS */}
         {showCongrats && (
@@ -2269,10 +2079,9 @@ interface DayProps {
 }
 
 const renderDrinkGlassesRow = (level?: 1 | 2 | 3) => {
-  // couleur de la pastille selon le niveau
-  let dotColor = "#fedb2a"; // 1 verre
-  if (level === 2) dotColor = "#ff931e"; // 2 verres
-  if (level === 3) dotColor = "#e40000"; // 3 verres
+  let dotColor = "#fedb2a";
+  if (level === 2) dotColor = "#ff931e";
+  if (level === 3) dotColor = "#e40000";
 
   return (
     <View style={styles.drinkGlassesRow}>
@@ -2329,8 +2138,6 @@ const DayQuoteCard: React.FC<DayProps> = ({
         {text}
       </Text>
 
-
-
       {canEdit && hasDrinkInfo && renderDrinkGlassesRow(drinkLevel)}
 
       {showPlus && (
@@ -2346,8 +2153,6 @@ const DayQuoteCard: React.FC<DayProps> = ({
   );
 };
 
-// carte pour jour sobre : fond nature + gros chiffre blanc
-// carte pour jour sobre : fond nature + gros chiffre blanc
 const DaySoberCard: React.FC<{ day: number; backgroundImage: ImageSourcePropType }> = ({
   day,
   backgroundImage,
@@ -2362,7 +2167,6 @@ const DaySoberCard: React.FC<{ day: number; backgroundImage: ImageSourcePropType
     </ImageBackground>
   );
 };
-
 
 const DayEmptyCard: React.FC<DayProps> = ({
   day,
@@ -2458,8 +2262,8 @@ const styles = StyleSheet.create({
   onboardRoot: {
     flex: 1,
     paddingHorizontal: 24,
-    justifyContent: "center", // ⬅ Centre verticalement
-    alignItems: "center",     // ⬅ Centre horizontalement
+    justifyContent: "center",
+    alignItems: "center",
   },
   
   onboardTitle: {
@@ -2479,7 +2283,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
 
-  
   onboardInput: {
     borderRadius: 14,
     borderWidth: 1,
@@ -2490,7 +2293,6 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     backgroundColor: "#F9F9F9",
   },
-  
   
   onboardButton: {
     marginTop: 12,
@@ -2551,9 +2353,6 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 
-
-
-
   /* CARTES DE STATS */
   statsRow: {
     flexDirection: "row",
@@ -2599,7 +2398,6 @@ const styles = StyleSheet.create({
     marginTop: 0,
     textAlign: "center",
   },
-
 
   // stickers stats
   statStickerTopCenter: {
@@ -2798,7 +2596,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
 
-  /* MODAL JOUR (questions boire / quantité) */
+  /* MODAL JOUR */
   dayModalSafe: {
     flex: 1,
     backgroundColor: "#FFFFFF",
@@ -2914,6 +2712,237 @@ const styles = StyleSheet.create({
     shadowRadius: 18,
     elevation: 8,
   },
+  statsModalTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+
+    textAlign: "center",
+    marginBottom: 10,
+  },
+
+  yearRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  yearChip: {
+    flex: 1,
+    marginRight: 8,
+    borderRadius: 999,
+    paddingVertical: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F2F2F2",
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  yearChipSelected: {
+    borderColor: "#266DFF",
+    borderWidth: 2,
+  },
+  yearChipText: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: "#333",
+  },
+  yearChipTextSelected: {
+    color: "#000",
+  },
+
+  jan2026Chip: {
+    flex: 1,
+    marginLeft: 8,
+    borderRadius: 999,
+    paddingVertical: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#F6E3B5",
+    borderWidth: 1,
+    borderColor: "transparent",
+  },
+  jan2026ChipSelected: {
+    borderColor: "#E0B94C",
+    borderWidth: 2,
+  },
+  jan2026Text: {
+    fontSize: 12,
+    fontWeight: "800",
+    letterSpacing: 0.5,
+    color: "#5C4315",
+  },
+
+  monthGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    marginTop: 4,
+    marginBottom: 12,
+  },
+  monthChip: {
+    width: "23%",
+    marginBottom: 10,
+    borderRadius: 14,
+    paddingVertical: 8,
+    backgroundColor: "#F4F4F4",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  monthChipSelected: {
+    backgroundColor: "#266DFF",
+  },
+  monthChipText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#333",
+  },
+  monthChipYearText: {
+    fontSize: 10,
+    color: "#777",
+    marginTop: 2,
+  },
+  monthChipTextSelected: {
+    color: "#FFFFFF",
+  },
+  monthChipDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#3ED93E",
+    marginTop: 4,
+  },
+
+  /* MODAL JOUR */
+  dayModalSafe: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  dayModalHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 12,
+  },
+  dayModalHeaderTitle: {
+    fontSize: 20,
+    fontWeight: "700",
+  },
+  dayModalContent: {
+    flex: 1,
+    paddingHorizontal: 28,
+    paddingTop: 40,
+  },
+  dayModalQuestion: {
+    fontSize: 26,
+    fontWeight: "800",
+    textAlign: "center",
+    lineHeight: 34,
+  },
+  dayModalChoices: {
+    marginTop: 70,
+    alignItems: "center",
+    gap: 28,
+  },
+  dayChoiceCard: {
+    width: 240,
+    height: 210,
+    borderRadius: 32,
+    borderWidth: 3,
+    borderColor: "#E4E4E4",
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+  },
+  dayChoiceIcon: {
+    width: 80,
+    height: 80,
+    marginBottom: 18,
+  },
+  dayChoiceLabel: {
+    fontSize: 16,
+    fontWeight: "600",
+    letterSpacing: 1,
+  },
+
+  dayModalQuestionStep2: {
+    fontSize: 26,
+    fontWeight: "800",
+    textAlign: "center",
+    lineHeight: 34,
+  },
+  dayStep2Buttons: {
+    marginTop: 60,
+    alignItems: "center",
+    gap: 22,
+  },
+  dayStep2Button: {
+    width: "100%",
+    borderRadius: 999,
+    borderWidth: 3,
+    borderColor: "#E4E4E4",
+    paddingVertical: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+  },
+  dayStep2ButtonText: {
+    fontSize: 15,
+    fontWeight: "600",
+    letterSpacing: 0.8,
+  },
+  dayStep2SkipButton: {
+    marginTop: 10,
+    width: 180,
+    borderRadius: 999,
+    borderWidth: 3,
+    borderColor: "#E4E4E4",
+    paddingVertical: 12,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FFFFFF",
+  },
+  dayStep2SkipButtonText: {
+    fontSize: 15,
+    fontWeight: "600",
+    letterSpacing: 0.8,
+  },
+
+  /* MODAL STATS */
+  statsModalBackdrop: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.35)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  statsModalCard: {
+    width: "90%",
+    borderRadius: 24,
+    paddingHorizontal: 16,
+    paddingVertical: 18,
+    backgroundColor: "#FFFFFF",
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowOffset: { width: 0, height: 8 },
+    shadowRadius: 18,
+    elevation: 8,
+  },
+  statsModalTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    shadowColor: "#000",
+    shadowOpacity: 0.2,
+    shadowOffset: { width: 0, height: 8 },
+    shadowRadius: 18,
+    elevation: 8,
+  },
+
+
+
+
+
+  
   statsModalTitle: {
     fontSize: 18,
     fontWeight: "700",
